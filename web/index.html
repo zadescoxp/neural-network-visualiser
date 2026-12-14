@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Neural Doodle Brain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+<style>
+  :root { --line: rgba(160,180,255,.14); --dim: rgba(200,210,255,.45); --txt: #e8ecff; --hot: #ffcf5a; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #030308; color: var(--txt); font-family: 'Space Grotesk', sans-serif; overflow: hidden; }
+  .mono { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+  #app { display: grid; grid-template-columns: 1fr 400px; height: 100vh; }
+  #stage { position: relative; overflow: hidden; background: radial-gradient(ellipse at 50% 50%, #0a0a1f 0%, #04040a 60%, #020205 100%); }
+  #gl { position: absolute; inset: 0; }
+  #hud { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+  #hud svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .tag { position: absolute; font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: rgba(220,228,255,.7); }
+  .olabel { position: absolute; transform: translate(-50%, -150%); font-family: 'JetBrains Mono', monospace; font-size: 11px; white-space: nowrap; padding: 2px 6px; border: 1px solid transparent; transition: opacity .3s; }
+  .olabel.top { border-color: rgba(255,207,90,.7); background: rgba(30,16,0,.6); color: #fff3c4; }
+  .legend { position: absolute; left: 32px; bottom: 28px; width: 180px; }
+  .legend .bar { height: 4px; margin: 8px 0 5px; background: linear-gradient(90deg, #1a0d5a, #6a1fd0, #f03a8c, #ff8c1a, #fff2a0); }
+  .legend .row { display: flex; justify-content: space-between; }
+  #errKey { margin-top: 8px; color: #6fe9ff; display: none; }
+  .stats { position: absolute; right: 28px; bottom: 28px; text-align: right; display: none; }
+  .stats.on { display: block; }
+  .stats div { margin-top: 4px; }
+  .stats b { color: var(--txt); font-weight: 600; }
+
+  #panel { border-left: 1px solid var(--line); background: #05050b; padding: 28px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
+  .phead h2 { font-weight: 500; font-size: 20px; letter-spacing: -.01em; }
+  .phead .em { margin-top: 6px; font-size: 17px; letter-spacing: 4px; opacity: .85; }
+  #padwrap { position: relative; aspect-ratio: 1; border: 1px solid var(--line); }
+  #pad { width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+  #padwrap .hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; transition: opacity .4s; }
+  .btns { display: flex; gap: 10px; }
+  button { flex: 1; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--txt);
+    background: transparent; border: 1px solid rgba(200,210,255,.25); padding: 12px 10px; cursor: pointer; transition: all .2s; }
+  button:hover { border-color: var(--hot); color: var(--hot); }
+  button.primary { border-color: rgba(255,79,163,.55); background: rgba(255,79,163,.08); }
+  button.active { background: rgba(255,207,90,.12); border-color: var(--hot); color: var(--hot); }
+  .seen { display: flex; gap: 14px; align-items: center; min-height: 56px; }
+  #mini { width: 56px; height: 56px; image-rendering: pixelated; border: 1px solid var(--line); }
+  #verdict { font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
+  #bars { display: flex; flex-direction: column; gap: 8px; }
+  .bar-row { display: grid; grid-template-columns: 22px 90px 1fr 40px; align-items: center; gap: 8px; }
+  .bar-row .em { font-size: 15px; }
+  .bar-row .nm { font-family: 'JetBrains Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
+  .bar-row .tr { height: 6px; background: rgba(255,255,255,.05); position: relative; overflow: hidden; }
+  .bar-row .fl { position: absolute; inset: 0 auto 0 0; width: 0; background: linear-gradient(90deg, #4a1fb0, #f03a8c, #ffb03a, #fff2a0); transition: width .35s cubic-bezier(.2,.8,.2,1); }
+  .bar-row .pc { font-family: 'JetBrains Mono', monospace; font-size: 11px; text-align: right; color: var(--dim); }
+  .bar-row.win .nm, .bar-row.win .pc { color: var(--hot); }
+  .bar-row.truth .nm::after { content: ' ✓'; color: #6fffd2; }
+  .hidden { display: none !important; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="app">
+  <section id="stage">
+    <div id="gl"></div>
+    <div id="hud">
+      <svg id="leaders"></svg>
+      <div class="tag" id="tag0" style="left:32px; top:30%">Your drawing</div>
+      <div class="tag" id="tag1" style="left:32px; top:70%">Features</div>
+      <div class="tag" id="tag2" style="right:32px; top:24%">Concepts</div>
+      <div class="tag" id="tag3" style="right:32px; top:66%">Answer</div>
+      <div id="olabels"></div>
+      <div class="legend mono">
+        <div class="bar"></div>
+        <div class="row"><span>resting</span><span>firing</span></div>
+        <div id="errKey">■ learning signal (backprop)</div>
+      </div>
+      <div class="stats mono" id="learnInfo">
+        <div>Step <b id="stepv">0</b></div>
+        <div>Accuracy <b id="accv">—</b></div>
+        <span class="hidden" id="lossv"></span><span class="hidden" id="phase"></span>
+      </div>
+    </div>
+  </section>
+  <aside id="panel">
+    <div class="phead">
+      <h2>Draw one of these</h2>
+      <div class="em">🐱🍕💀🏠🌳🐟⭐😊🍦⚡</div>
+      <span class="hidden" id="mode"></span>
+    </div>
+    <div id="padwrap">
+      <canvas id="pad"></canvas>
+      <div class="hint mono" id="hint">draw here</div>
+    </div>
+    <div class="btns">
+      <button id="clear">Clear</button>
+      <button id="learn" class="primary">Watch it learn</button>
+    </div>
+    <div class="seen">
+      <canvas id="mini" width="28" height="28"></canvas>
+      <div id="verdict"></div>
+    </div>
+    <div id="bars"></div>
+  </aside>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

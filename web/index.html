@@ -53,6 +53,35 @@
   .bar-row.win .nm, .bar-row.win .pc { color: var(--hot); }
   .bar-row.truth .nm::after { content: ' ✓'; color: #6fffd2; }
   .hidden { display: none !important; }
+  #gh { position: absolute; top: 22px; right: 26px; pointer-events: auto; display: flex; align-items: center; gap: 8px; text-decoration: none;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--txt);
+    border: 1px solid rgba(200,210,255,.25); background: rgba(6,6,16,.5); backdrop-filter: blur(6px); padding: 8px 12px; transition: all .2s; }
+  #gh:hover { border-color: var(--hot); color: var(--hot); }
+  #gh svg { width: 15px; height: 15px; fill: currentColor; }
+  #gh .star { color: var(--hot); }
+  #gh .count { padding-left: 8px; border-left: 1px solid rgba(200,210,255,.25); color: var(--dim); }
+  #loader { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; background: #030308; transition: opacity .6s; }
+  #loader span { animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+
+  /* ---------- phones: brain on top, drawing pad below, everything on one screen ---------- */
+  @media (max-width: 820px) {
+    #app { grid-template-columns: 1fr; grid-template-rows: 42svh 1fr; height: 100svh; }
+    #panel { border-left: 0; border-top: 1px solid var(--line); padding: 14px 16px 16px; gap: 10px; overflow: hidden; }
+    .phead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .phead h2 { font-size: 16px; white-space: nowrap; }
+    .phead .em { margin-top: 0; font-size: 13px; letter-spacing: 2px; }
+    #padwrap { width: min(100%, calc(58svh - 175px)); align-self: center; }
+    .btns button { padding: 10px 8px; }
+    .seen { min-height: 40px; justify-content: center; }
+    #mini { width: 40px; height: 40px; }
+    #verdict { font-size: 22px; }
+    #bars, .tag, #leaders { display: none !important; }
+    .legend { left: 14px; bottom: 12px; width: 120px; }
+    .stats { right: 14px; bottom: 12px; }
+    #gh { top: 12px; right: 12px; padding: 6px 10px; }
+    #gh .label { display: none; }
+  }
 </style>
 <script type="importmap">
 { "imports": {
@@ -65,8 +94,13 @@
 <div id="app">
   <section id="stage">
     <div id="gl"></div>
+    <div id="loader" class="mono"><span>waking up the brain…</span></div>
     <div id="hud">
       <svg id="leaders"></svg>
+      <a id="gh" href="https://github.com/zadescoxp/neural-network-visualiser" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        <span class="star">★</span><span class="label">Star on GitHub</span><span class="count" id="ghCount">—</span>
+      </a>
       <div class="tag" id="tag0" style="left:32px; top:30%">Your drawing</div>
       <div class="tag" id="tag1" style="left:32px; top:70%">Features</div>
       <div class="tag" id="tag2" style="right:32px; top:24%">Concepts</div>

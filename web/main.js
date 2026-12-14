@@ -157,7 +157,8 @@ function backward(n, f, y) {
 // ---------- three.js scene ----------
 const host = document.getElementById('gl');
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const isPhone = matchMedia('(max-width: 820px)').matches;
+renderer.setPixelRatio(Math.min(devicePixelRatio, isPhone ? 1.5 : 2));
 host.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(36, 1, 0.01, 50);
@@ -617,3 +618,10 @@ resize(); sizePad(); addEventListener('resize', sizePad);
 onPrediction(new Float32Array(NOUT));
 requestAnimationFrame(frame);
 
+// loader + GitHub star count
+const loader = document.getElementById('loader');
+loader.style.opacity = 0; setTimeout(() => loader.remove(), 700);
+fetch('https://api.github.com/repos/zadescoxp/neural-network-visualiser')
+  .then((r) => (r.ok ? r.json() : null))
+  .then((d) => { if (d && typeof d.stargazers_count === 'number') document.getElementById('ghCount').textContent = d.stargazers_count.toLocaleString(); })
+  .catch(() => {});

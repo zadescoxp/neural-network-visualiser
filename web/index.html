@@ -140,6 +140,11 @@
     <div id="bars"></div>
   </aside>
 </div>
-<script type="module" src="main.js"></script>
+<script>
+  // If the brain fails to start, say so instead of loading forever.
+  const failLoad = () => { const l = document.getElementById('loader'); if (l) l.innerHTML = '<span style="animation:none">couldn\'t wake the brain · try refreshing</span>'; };
+  addEventListener('error', failLoad); addEventListener('unhandledrejection', failLoad);
+</script>
+<script type="module" src="main.js?v=__V__"></script>
 </body>
 </html>

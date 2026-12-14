@@ -19,6 +19,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Stamp files with this commit so browsers never mix cached versions
+        run: sed -i "s/__V__/${GITHUB_SHA::8}/g" web/index.html web/main.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web

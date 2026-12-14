@@ -120,7 +120,7 @@ function buildNeurons() {
 }
 
 // ---------- model ----------
-const model = await (await fetch('model.json')).json();
+const model = await (await fetch('model.json?v=__V__')).json();
 const CLASSES = model.classes;
 const F = (a) => Float32Array.from(a.flat());
 const trained = { W1: F(model.W1), b1: F(model.b1), W2: F(model.W2), b2: F(model.b2), W3: F(model.W3), b3: F(model.b3) };
